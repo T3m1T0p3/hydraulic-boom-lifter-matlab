@@ -1,0 +1,97 @@
+component custom_3W_valve 
+
+% This is .ssc file template for defining a custom simscape component block
+% Nodes are connected to other blocks using the foundation domains.
+% domainless inputs and outputs are Simscape signal type.
+
+% Variables include units in them, use '1' if variable has no units,
+% value(var,'unit') can be used to strip units from variable and
+% {var, 'unit'} to define units for an unitless variable.
+
+nodes
+    % Define connection nodes and their name:location in block
+    % foundation.hydraulic.hydraulic is for hydraulic connection
+    
+    % for hydraulic connection on the right side:
+    % node = foundation.hydraulic.hydraulic; % name:right
+    
+    % for rotational mechanical connection:
+    % foundation.mechanical.rotational.rotational 
+    
+    % for translational mechanical connection:
+    % foundation.mechanical.translational.translational     
+    P = foundation.isothermal_liquid.isothermal_liquid; % P:left
+    T = foundation.isothermal_liquid.isothermal_liquid; % T:left
+    A = foundation.isothermal_liquid.isothermal_liquid; % A:right
+end
+
+%===========================================================================
+% INPUTS
+%===========================================================================
+inputs
+    Uin = {0, 'V'}; % Uin:left
+end
+
+%===========================================================================
+% OUTPUTS
+%===========================================================================
+outputs
+    U = {0, 'V'}; % U:right
+end
+
+%===========================================================================
+% PARAMETERS
+%===========================================================================
+parameters
+    
+    tau     = {1e-4,    's'};                    % First-order filter time constant
+    rho     = {850,     'kg/m^3'};               % Fluid density
+    Cv      = {(3/60000)/(10*sqrt(35e5)), '(m^3)/(s*V*Pa^0.5)'}; % Valve flow coefficient
+end
+
+%===========================================================================
+% VARIABLES
+%===========================================================================
+variables
+    p_PA    = {0, 'Pa'};    % Pp - PA  : pressure drop across P-A orifice
+    p_AT    = {0, 'Pa'};    % PA - PT  : pressure drop across A-T orifice
+    mdot_PA = {0, 'kg/s'};  % Mass flow rate through P-A path
+    mdot_AT = {0, 'kg/s'};  % Mass flow rate through A-T path
+end
+
+variables (Access = private)
+end
+
+%===========================================================================
+% BRANCHES
+%   mdot_PA : pump port P feeds actuator port A
+%   mdot_AT : actuator port A drains to tank port T  (A -> T, not T -> A)
+%===========================================================================
+branches
+    mdot_PA : P.mdot -> A.mdot;
+    mdot_AT : T.mdot -> A.mdot;
+end
+
+%===========================================================================
+% EQUATIONS
+%===========================================================================
+equations
+
+    let
+    in
+    end
+    U.der == (Uin - U) / tau;
+    p_PA == P.p - A.p;
+    p_AT == A.p - T.p;
+    if U>0
+        mdot_PA == rho * (Cv*U * sign(p_PA)*sqrt(abs(p_PA)));
+        mdot_AT==0;
+    elseif U<0
+        mdot_AT == rho * (Cv*U * sign(p_AT)*sqrt(abs(p_AT)));
+        mdot_PA==0;
+    else
+       mdot_AT==0;
+       mdot_PA==0;
+    end % equations
+end
+end % component
